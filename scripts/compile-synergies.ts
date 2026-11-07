@@ -111,9 +111,13 @@ type ScryfallBulkInfoItem = {
 type ScryfallOracleCard = {
   name?: string;
   id?: string;
+  oracle_id?: string;
+  card_faces?: { oracle_id?: string }[];
 };
 
-// Mapa en memoria: Nombre de la carta (minúsculas) -> Scryfall ID
+// Mapa en memoria: Nombre de la carta (minúsculas) -> Scryfall oracle_id.
+// Se usa oracle_id (estable entre impresiones y entre versiones del bulk) y no `id`,
+// que es el de una impresión arbitraria y puede cambiar de un bulk a otro.
 const scryfallIdMap = new Map<string, string>();
 
 /**
@@ -147,16 +151,17 @@ async function loadScryfallIdMapInMemory() {
 
   console.log(`⚙️ Mapeando ${bulkCards.length} cartas en memoria...`);
   for (const card of bulkCards) {
-    if (card.name && card.id) {
+    const oracleId = card.oracle_id ?? card.card_faces?.[0]?.oracle_id;
+    if (card.name && oracleId) {
       const lowerName = card.name.toLowerCase().trim();
       
       // Guardar el nombre tal y como viene en Scryfall (ej: "A // B")
-      scryfallIdMap.set(lowerName, card.id);
+      scryfallIdMap.set(lowerName, oracleId);
 
       // NUEVO: Si es una carta de doble cara, guardar también solo la cara frontal (ej: "A")
       if (lowerName.includes(' // ')) {
         const frontalName = lowerName.split(' // ')[0].trim();
-        scryfallIdMap.set(frontalName, card.id);
+        scryfallIdMap.set(frontalName, oracleId);
       }
     }
   }
@@ -168,8 +173,8 @@ async function compileSynergies() {
   await loadScryfallIdMapInMemory();
 
   const files = await fs.readdir(COMMANDERS_DIR);
-  const output: OutputRow[] = [];
-
+  const rowsById = new Map<string, OutputRow>();
+  let duplicates = 0;
   let processed = 0;
   let skipped = 0;
 
@@ -216,14 +221,24 @@ async function compileSynergies() {
         continue;
       }
 
-      const id = partnerId ? `${commanderId}__${partnerId}` : commanderId;
+      // ID canónico: oracle_ids ordenados, así el orden del partner no importa y las dos
+      // páginas de EDHREC de una misma pareja (A-B y B-A) caen en el mismo registro.
+      const id = partnerId ? [commanderId, partnerId].sort().join('__') : commanderId;
 
-      output.push({
-        id,
-        commander,
-        partner,
-        cards: topCards,
-      });
+      const row: OutputRow = { id, commander, partner, cards: topCards };
+
+      // Si ya hay una fila con ese id, se conserva la más completa (más cartas; empate: más mazos)
+      const existing = rowsById.get(id);
+      if (existing) {
+        duplicates++;
+        const total = (r: OutputRow) => r.cards.reduce((s, c) => s + c.deckCount, 0);
+        const better =
+          row.cards.length > existing.cards.length ||
+          (row.cards.length === existing.cards.length && total(row) > total(existing));
+        if (better) rowsById.set(id, row);
+      } else {
+        rowsById.set(id, row);
+      }
 
       processed++;
       if (processed % 500 === 0) {
@@ -236,11 +251,12 @@ async function compileSynergies() {
     }
   }
 
+  const output = [...rowsById.values()];
   await fs.mkdir(path.dirname(OUTPUT_FILE), { recursive: true });
   await fs.writeFile(OUTPUT_FILE, JSON.stringify(output, null, 2), 'utf-8');
 
   console.log(`\n✅ Archivo de sinergias generado con éxito: ${OUTPUT_FILE}`);
-  console.log(`   Total OK: ${processed} | Omitidos: ${skipped}`);
+  console.log(`   Registros únicos: ${output.length} | Procesados: ${processed} | Duplicados fusionados: ${duplicates} | Omitidos: ${skipped}`);
 }
 
 compileSynergies().catch((e) => {

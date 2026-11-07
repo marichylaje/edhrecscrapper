@@ -9,6 +9,9 @@ const INDEX_NAME = process.env.PINECONE_INDEX_NAME!;
 const INDEX_HOST = process.env.PINECONE_INDEX_HOST!;
 const INDEX_NAMESPACE = process.env.PINECONE_NAMESPACE || '__default__';
 const FULL_REFRESH = String(process.env.PINECONE_FULL_REFRESH || 'false').toLowerCase() === 'true';
+// Salta la salvaguarda de poda por tamaño. Necesario solo al migrar el esquema de IDs
+// (todos los IDs antiguos pasan a ser obsoletos y el índice duplica temporalmente su tamaño).
+const FORCE_PRUNE = String(process.env.PINECONE_FORCE_PRUNE || 'false').toLowerCase() === 'true';
 const MAX_BATCH_RETRIES = Number(process.env.PINECONE_MAX_BATCH_RETRIES || 3);
 const MIN_PRUNE_RATIO = Number(process.env.PINECONE_MIN_PRUNE_RATIO || 0.8);
 const FILE_PATH = path.resolve(__dirname, '../data/commander-synergies.json');
@@ -71,6 +74,12 @@ async function uploadToPinecone() {
   }
 
   console.log(`📄 Loaded ${commanders.length} commanders`);
+  const uniqueIds = new Set(commanders.map((c) => c.id));
+  if (uniqueIds.size !== commanders.length) {
+    throw new Error(
+      `commander-synergies.json tiene IDs duplicados (${commanders.length - uniqueIds.size}). Re-ejecuta compile:synergies.`
+    );
+  }
   console.log(`📍 Namespace: ${INDEX_NAMESPACE}`);
 
   if (FULL_REFRESH) {
@@ -224,7 +233,7 @@ async function pruneStaleVectors(client: Index, freshIds: Set<string>) {
 
   if (staleIds.length === 0) return;
 
-  if (freshIds.size < existingIds.length * MIN_PRUNE_RATIO) {
+  if (!FORCE_PRUNE && freshIds.size < existingIds.length * MIN_PRUNE_RATIO) {
     console.warn(
       `⚠️ Poda omitida: el dataset nuevo (${freshIds.size}) es menor al ${MIN_PRUNE_RATIO * 100}% del índice ` +
         `(${existingIds.length}). Probable scrape parcial; se conservan los registros existentes.`
