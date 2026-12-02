@@ -1,0 +1,165 @@
+{
+  "version": 1,
+  "format": "standard",
+  "recordIdPrefix": "std",
+  "generalMechanic": "general",
+  "archetypes": [
+    {
+      "slug": "aggro",
+      "name": "Aggro",
+      "description": "Low curve creatures and burn that win quickly.",
+      "metaKeywords": ["aggro", "prowess", "mice", "rally", "burn", "slivers", "warriors", "go wide", "vehicles"]
+    },
+    {
+      "slug": "midrange",
+      "name": "Midrange",
+      "description": "Efficient threats and removal with a flexible curve.",
+      "metaKeywords": ["midrange", "sacrifice", "good stuff", "value", "jund", "abzan", "rakdos"]
+    },
+    {
+      "slug": "control",
+      "name": "Control",
+      "description": "Counterspells, removal and card advantage with a late finisher.",
+      "metaKeywords": ["control", "wraths", "lifegain", "mill"]
+    },
+    {
+      "slug": "combo",
+      "name": "Combo",
+      "description": "Synergistic engines and combos that win in a single turn or loop.",
+      "metaKeywords": ["combo", "reanimator", "storm", "lands", "omnath", "ouroboroid", "engine"]
+    },
+    {
+      "slug": "tempo",
+      "name": "Tempo",
+      "description": "Cheap threats protected by flash, bounce and counterspells.",
+      "metaKeywords": ["tempo", "flash", "tempest", "bounce", "blink", "momo"]
+    },
+    {
+      "slug": "ramp",
+      "name": "Ramp",
+      "description": "Mana acceleration into oversized threats.",
+      "metaKeywords": ["ramp", "dragons", "domain", "big", "titans", "eldrazi"]
+    }
+  ],
+  "mechanics": [
+    {
+      "slug": "tokens",
+      "name": "Tokens",
+      "patterns": [
+        { "re": "create (a|an|one|two|three|four|x|\\d+|that many)[^.]{0,60}token", "w": 0.7 },
+        { "re": "\\b(populate|amass|fabricate|incubate|convoke|living weapon|for mirrodin)\\b", "w": 0.5 },
+        { "re": "creature tokens? you control|tokens? you control|each token", "w": 0.5 },
+        { "re": "\\b(creatures you control (get|have)|other creatures you control)", "w": 0.25 }
+      ]
+    },
+    {
+      "slug": "graveyard",
+      "name": "Graveyard",
+      "patterns": [
+        { "re": "from (your|a|any) graveyard", "w": 0.6 },
+        { "re": "\\b(flashback|escape|disturb|unearth|delirium|threshold|dredge|embalm|eternalize|descend|collect evidence|harmonize)\\b", "w": 0.6 },
+        { "re": "cards? in your graveyard|creature cards? in (your|all) graveyards?", "w": 0.45 },
+        { "re": "return target [^.]{0,40}card from your graveyard|put target [^.]{0,40}card from a graveyard onto the battlefield", "w": 0.5 },
+        { "re": "\\bmill(s)?\\b|put the top [^.]{0,30}cards? of your library into your graveyard|surveil", "w": 0.35 }
+      ]
+    },
+    {
+      "slug": "spellslinger",
+      "name": "Spellslinger",
+      "patterns": [
+        { "re": "whenever you cast (an?|your first|your second) (instant|sorcery|noncreature|instant or sorcery)", "w": 0.8 },
+        { "re": "\\b(prowess|magecraft|storm|copy target instant|copy target (instant or )?sorcery)\\b", "w": 0.7 },
+        { "re": "instant and sorcery spells|instant or sorcery spells?", "w": 0.5 },
+        { "re": "noncreature spell", "w": 0.35 }
+      ],
+      "typeMatch": { "re": "^(instant|sorcery)\\b", "w": 0.35 }
+    },
+    {
+      "slug": "artifacts",
+      "name": "Artifacts",
+      "patterns": [
+        { "re": "\\bartifacts? (you control|spells?|creatures?|cards?)", "w": 0.7 },
+        { "re": "\\b(affinity|improvise|metalcraft|fabricate|vehicle|crew|treasure|clue|food|map|powerstone)\\b", "w": 0.5 },
+        { "re": "create (a|an|two|three|x|\\d+)[^.]{0,30}(treasure|clue|food|map|powerstone|blood)", "w": 0.5 }
+      ],
+      "typeMatch": { "re": "\\bartifact\\b", "w": 0.6 }
+    },
+    {
+      "slug": "enchantments",
+      "name": "Enchantments",
+      "patterns": [
+        { "re": "\\benchantments? (you control|spells?|creatures?|cards?)", "w": 0.7 },
+        { "re": "\\b(constellation|aura|saga|chapter|enchant creature|enchanted)\\b", "w": 0.5 },
+        { "re": "whenever an enchantment (you control )?enters", "w": 0.7 }
+      ],
+      "typeMatch": { "re": "\\b(enchantment|aura|saga|class|case|role)\\b", "w": 0.6 }
+    },
+    {
+      "slug": "discard",
+      "name": "Discard",
+      "patterns": [
+        { "re": "target (player|opponent) (reveals|discards)|each (opponent|player) discards", "w": 0.8 },
+        { "re": "\\b(discard (a|two|three|x|your hand|that card|it)|madness|hellbent|rummage|loot)\\b", "w": 0.5 },
+        { "re": "whenever you discard|whenever an opponent discards|cards? from (their|an opponent's) hand", "w": 0.6 }
+      ]
+    },
+    {
+      "slug": "burn",
+      "name": "Burn",
+      "patterns": [
+        { "re": "deals? (x|\\d+) damage to (any target|target (creature|player|opponent|planeswalker)|each (opponent|player))", "w": 0.8 },
+        { "re": "deals? damage to (any target|target (creature|player|opponent)|each opponent)", "w": 0.6 },
+        { "re": "\\b(haste|prowess|trample)\\b", "w": 0.2 },
+        { "re": "each opponent loses [^.]{0,15}life|deals \\d+ damage to each opponent", "w": 0.6 }
+      ]
+    },
+    {
+      "slug": "lifegain",
+      "name": "Lifegain",
+      "patterns": [
+        { "re": "you gain (x|\\d+|that much)? ?life|gain (x|\\d+) life", "w": 0.7 },
+        { "re": "\\b(lifelink|lifegain|whenever you gain life)\\b", "w": 0.7 },
+        { "re": "life you gained|gained life this turn|life total", "w": 0.35 }
+      ]
+    },
+    {
+      "slug": "domain",
+      "name": "Domain / Multicolor",
+      "patterns": [
+        { "re": "\\b(domain|converge|basic land types?|sunburst|devotion to|color of mana)\\b", "w": 0.8 },
+        { "re": "search your library for (a|up to [^.]{0,20}) (basic land|land) card|any color|one mana of any", "w": 0.6 },
+        { "re": "two or more colors|multicolored|each color|different color", "w": 0.5 }
+      ],
+      "colorCountMin": 2
+    },
+    {
+      "slug": "typal",
+      "name": "Typal",
+      "patterns": [
+        { "re": "(other )?(elves|goblins|merfolk|zombies|vampires|wizards|humans|angels|dragons|dinosaurs|knights|warriors|soldiers|spirits|rats|cats|birds|pirates|rogues|elementals|slivers|beasts|artificers|druids|shamans|faeries|fae|demons|rabbits|squirrels|bats|lizards|frogs|otters|mice|raccoons) you control", "w": 0.8 },
+        { "re": "\\bchangeling\\b|choose a creature type|creature type of your choice|share a creature type|of the chosen type", "w": 0.8 },
+        { "re": "whenever (a|an|another) (elf|goblin|merfolk|zombie|vampire|wizard|human|angel|dragon|dinosaur|knight|warrior|soldier|spirit|rat|cat|bird|pirate|rogue|elemental|sliver|beast|druid|shaman|faerie|demon|rabbit|squirrel|bat|lizard|frog|otter|mouse|raccoon)", "w": 0.6 }
+      ]
+    },
+    {
+      "slug": "bounce-blink",
+      "name": "Bounce / Blink",
+      "patterns": [
+        { "re": "exile (up to one )?(another )?target (creature|nonland permanent|permanent)[^.]{0,60}(then )?return (it|that card) to the battlefield", "w": 0.9 },
+        { "re": "\\b(blink|flicker|phase out|phases out|enters the battlefield under)\\b", "w": 0.6 },
+        { "re": "return (target|another target|up to [^.]{0,15}target) [^.]{0,40}(to (its|their) owner'?s? hand)", "w": 0.7 },
+        { "re": "(when|whenever) (~|this creature|another creature|a creature|another)[^.]{0,20} enters", "w": 0.25 }
+      ]
+    },
+    {
+      "slug": "mill",
+      "name": "Mill",
+      "patterns": [
+        { "re": "target (player|opponent) mills|each (opponent|player) mills|mills? (x|\\d+|that many|half)", "w": 0.9 },
+        { "re": "put the top [^.]{0,20}cards? of (target|each) (player|opponent)'?s? library into (their|that player's) graveyard", "w": 0.9 },
+        { "re": "cards? (in|from) (an opponent's|their) (graveyard|library)|library has no cards", "w": 0.5 },
+        { "re": "\\b(surveil|dredge|self-mill|put the top [^.]{0,30}cards? of your library into your graveyard)\\b", "w": 0.4 }
+      ]
+    }
+  ]
+}

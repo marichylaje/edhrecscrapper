@@ -12,6 +12,10 @@
     "scrape:pages": "ts-node scripts/scrapeAllCommanderPages.ts",
     "compile:synergies": "ts-node scripts/compile-synergies.ts",
     "upload:pinecone": "ts-node scripts/upload-to-pinecone.ts",
+    "scrape:standard": "ts-node scripts/scrapeStandardMeta.ts",
+    "compile:standard": "ts-node scripts/compile-standard-synergies.ts",
+    "upload:standard": "ts-node scripts/upload-standard-pinecone.ts",
+    "sync:standard": "npm run scrape:standard && npm run compile:standard && npm run upload:standard",
     "sync:pinecone": "npm run scrape:all-commanders && npm run scrape:pages && npm run compile:synergies && npm run upload:pinecone"
   },
   "include": [
@@ -32,3 +36,4 @@
     "dotenv": "^17.2.0"
   }
 }
+

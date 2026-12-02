@@ -3,3 +3,7 @@
 data/all-commanders.json
 data/commander-synergies.json
 data/*.json
+
+!data/standard-taxonomy.json
+data/scrapped-*.jsonl
+data/*.cache.jsonl

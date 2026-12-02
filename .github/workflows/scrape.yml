@@ -92,3 +92,49 @@ jobs:
         run: |
           rm -f data/all-commanders.json
           rm -f data/commander-synergies.json
+
+  standard-sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SCRAPE_DELAY_MS: '1200'
+      PINECONE_STANDARD_NAMESPACE: standard
+      # Standard rota con cada set: siempre se re-scrapea y se poda lo obsoleto
+      PINECONE_FULL_REFRESH: 'true'
+      STANDARD_REFRESH_BULK: 'true'
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Scrape Standard metagame (MTGGoldfish)
+        timeout-minutes: 15
+        run: npm run scrape:standard
+
+      - name: Compile Standard synergies (Scryfall legal pool)
+        timeout-minutes: 15
+        run: npm run compile:standard
+
+      - name: Upload Standard to Pinecone
+        timeout-minutes: 15
+        env:
+          PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
+          PINECONE_INDEX_NAME: ${{ secrets.PINECONE_INDEX_NAME }}
+          PINECONE_INDEX_HOST: ${{ secrets.PINECONE_INDEX_HOST }}
+        run: npm run upload:standard
+
+      - name: Cleanup Standard data files
+        if: always()
+        run: |
+          rm -f data/standard-meta.json
+          rm -f data/standard-synergies.json
+          rm -f data/scryfall-oracle-cards.cache.jsonl
