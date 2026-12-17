@@ -10,6 +10,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import axios from 'axios';
 import * as cheerio from 'cheerio';
+import { chromium, type Browser } from 'playwright';
 
 const BASE_URL = 'https://www.mtggoldfish.com';
 const METAGAME_URL = `${BASE_URL}/metagame/standard#paper`;
@@ -20,9 +21,14 @@ const MAX_ARCHETYPES = Number(process.env.STANDARD_MAX_ARCHETYPES || 40);
 const MIN_META_PERCENT = Number(process.env.STANDARD_MIN_META_PERCENT || 0.4);
 const MAX_RETRIES = 5;
 
+// MTGGoldfish (Cloudflare) devuelve 403 a clientes que no parecen un navegador, sobre todo desde IPs de CI
+const BROWSER_USER_AGENT =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
+
 const REQUEST_HEADERS = {
-  'User-Agent': 'Mozilla/5.0 (compatible; EDHRECScrapper/1.0)',
-  Accept: 'text/html,application/xhtml+xml',
+  'User-Agent': BROWSER_USER_AGENT,
+  Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+  'Accept-Language': 'en-US,en;q=0.9',
 };
 
 const COLOR_BY_LABEL: Record<string, string> = {
@@ -57,7 +63,36 @@ export type StandardMeta = {
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
-// 429/5xx se reintentan con backoff exponencial respetando Retry-After
+let browserPromise: Promise<Browser> | null = null;
+
+// Fallback para cuando axios recibe 403: un Chromium real suele superar el challenge de Cloudflare
+async function fetchHtmlWithBrowser(url: string): Promise<string> {
+  browserPromise ??= chromium.launch({ headless: true });
+  const browser = await browserPromise;
+  const context = await browser.newContext({ userAgent: BROWSER_USER_AGENT, locale: 'en-US' });
+  try {
+    const page = await context.newPage();
+    const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    // Mientras dura el challenge el titulo es "Just a moment..."
+    await page.waitForFunction(() => !/just a moment/i.test(document.title), undefined, { timeout: 30_000 }).catch(() => undefined);
+    const status = response?.status() ?? 0;
+    if (status >= 400 && status !== 403) throw new Error(`HTTP ${status} en ${url} (navegador)`);
+    const html = await page.content();
+    if (/just a moment/i.test(await page.title())) throw new Error(`Challenge de Cloudflare no superado en ${url}`);
+    return html;
+  } finally {
+    await context.close();
+  }
+}
+
+async function closeBrowser() {
+  if (!browserPromise) return;
+  const browser = await browserPromise.catch(() => null);
+  await browser?.close();
+  browserPromise = null;
+}
+
+// 429/5xx se reintentan con backoff exponencial respetando Retry-After; 403 cae al navegador
 async function fetchHtml(url: string): Promise<string> {
   let lastError: unknown;
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
@@ -75,6 +110,10 @@ async function fetchHtml(url: string): Promise<string> {
         console.warn(`HTTP ${res.status} en ${url}; reintento ${attempt + 1}/${MAX_RETRIES} en ${wait} ms`);
         await sleep(wait);
         continue;
+      }
+      if (res.status === 403) {
+        console.warn(`HTTP 403 en ${url}; reintentando con navegador`);
+        return await fetchHtmlWithBrowser(url);
       }
       throw new Error(`HTTP ${res.status} en ${url}`);
     } catch (error) {
@@ -187,7 +226,9 @@ async function main() {
   console.log(`Guardado ${OUTPUT_FILE} (${archetypes.length} arquetipos)`);
 }
 
-main().catch(error => {
-  console.error(error);
-  process.exit(1);
-});
+main()
+  .catch(error => {
+    console.error(error);
+    process.exitCode = 1;
+  })
+  .finally(closeBrowser);

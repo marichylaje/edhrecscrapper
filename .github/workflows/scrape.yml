@@ -127,6 +127,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Install Chromium (fallback para el 403 de MTGGoldfish)
+        run: npx playwright install --with-deps chromium
+
       - name: Scrape Standard metagame (MTGGoldfish)
         timeout-minutes: 15
         run: npm run scrape:standard
