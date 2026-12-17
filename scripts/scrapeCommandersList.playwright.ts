@@ -10,14 +10,14 @@ import fs from 'fs/promises';
 import path from 'path';
 import axios from 'axios';
 
-const MAX_RETRIES = 3;
+const MAX_RETRIES = 6;
 const SCRYFALL_SEARCH_URL = 'https://api.scryfall.com/cards/search';
 const SCRYFALL_QUERY = 'is:commander legal:commander';
 const MAX_SCRYFALL_PAGES = Number(process.env.SCRAPE_MAX_PAGES_PER_CATEGORY || 0);
-const DELAY_BETWEEN_REQUESTS_MS = 150;
+const DELAY_BETWEEN_REQUESTS_MS = 500;
 
 const REQUEST_HEADERS = {
-  'User-Agent': 'Mozilla/5.0 (compatible; EDHRECScrapper/1.0)',
+  'User-Agent': 'EDHRECScrapper/1.0 (+https://github.com/marichylaje/edhrecscrapper)',
   Accept: 'application/json,text/plain,*/*',
 };
 
@@ -67,7 +67,14 @@ async function getJsonWithRetries<T>(url: string, params?: Record<string, string
     } catch (err: any) {
       console.warn(`  ⚠️ Intento ${attempt}/${MAX_RETRIES} fallido para ${url}: ${err.message}`);
       if (attempt < MAX_RETRIES) {
-        await sleep(attempt * 5000);
+        const retryAfterSec = Number(err?.response?.headers?.['retry-after']);
+        const isRateLimited = err?.response?.status === 429;
+        const waitMs =
+          Number.isFinite(retryAfterSec) && retryAfterSec > 0
+            ? retryAfterSec * 1000
+            : attempt * (isRateLimited ? 30_000 : 5000);
+        console.warn(`  ⏳ Esperando ${Math.round(waitMs / 1000)}s antes de reintentar...`);
+        await sleep(waitMs);
       }
     }
   }
