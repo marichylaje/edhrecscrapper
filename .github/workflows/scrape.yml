@@ -105,7 +105,8 @@ jobs:
 
   standard-sync:
     if: github.event_name != 'workflow_dispatch' || github.event.inputs.target == 'all' || github.event.inputs.target == 'standard'
-    runs-on: ubuntu-latest
+    # Fijado: ubuntu-latest ya es 26.04 y Playwright 1.54 no soporta Chromium en ese SO
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
       SCRAPE_DELAY_MS: '1200'
